@@ -4,6 +4,8 @@ import com.pawmade.living.dto.model.detail.DogDetail;
 import com.pawmade.living.dto.model.detail.LivingDetail;
 import com.pawmade.living.dto.model.detail.PlantDetail;
 import com.pawmade.living.dto.model.summary.LivingSummary;
+import com.pawmade.living.dto.request.CreateDogRequest;
+import com.pawmade.living.dto.request.CreatePlantRequest;
 import com.pawmade.living.dto.request.UpdateDogRequest;
 import com.pawmade.living.dto.request.UpdatePlantRequest;
 import com.pawmade.living.entity.DogEntity;
@@ -37,6 +39,27 @@ public interface LivingMapper {
     @Mapping(target = "avatarUrl", source = "avatarPhoto", qualifiedByName = "photoUrl")
     @Mapping(target = "coverUrl", source = "coverPhoto", qualifiedByName = "photoUrl")
     PlantDetail toDetail(PlantEntity entity);
+
+    // ---------- Création ----------
+    // id (IDENTITY), type (colonne discriminante gérée par Hibernate)
+    // et createdAt (@PrePersist) sont remplis automatiquement ;
+    // les photos s'ajoutent après coup via l'upload.
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "type", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "avatarPhoto", ignore = true)
+    @Mapping(target = "coverPhoto", ignore = true)
+    DogEntity toEntity(CreateDogRequest request);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "type", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "avatarPhoto", ignore = true)
+    @Mapping(target = "coverPhoto", ignore = true)
+    PlantEntity toEntity(CreatePlantRequest request);
+
+    // ---------- Mise à jour ----------
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "type", ignore = true)

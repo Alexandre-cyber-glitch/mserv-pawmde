@@ -7,9 +7,13 @@ import com.pawmade.photo.exception.PhotoNotFoundException;
 import com.pawmade.photo.exception.StorageException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+
+import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -37,6 +41,28 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidPhotoException.class)
     public ProblemDetail handleInvalidPhoto(InvalidPhotoException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    /**
+     * JSON illisible : syntaxe cassée, "type" absent ou inconnu,
+     * date au mauvais format, enum inconnu (ex. "breed": "CHAT")…
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ProblemDetail handleUnreadable(HttpMessageNotReadableException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                "Invalid request body: check the JSON format and the \"type\" field (DOG or PLANT)");
+    }
+
+    /**
+     * @Valid en échec : on liste les champs fautifs, ex. "name: must not be blank".
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
+        var detail = ex.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .sorted()
+                .collect(Collectors.joining(", "));
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

@@ -1,6 +1,9 @@
 package com.pawmade.living.service;
 
 import com.pawmade.living.dto.mapper.LivingMapper;
+import com.pawmade.living.dto.request.CreateDogRequest;
+import com.pawmade.living.dto.request.CreateLivingRequest;
+import com.pawmade.living.dto.request.CreatePlantRequest;
 import com.pawmade.living.dto.request.UpdateDogRequest;
 import com.pawmade.living.dto.request.UpdateLivingRequest;
 import com.pawmade.living.dto.request.UpdatePlantRequest;
@@ -39,6 +42,20 @@ public class LivingService {
     public GetLivingDetailResponse findById(Long id) {
         var entity = livingRepository.findById(id).orElseThrow(() -> new LivingNotFoundException(id));
         return new GetLivingDetailResponse(livingMapper.toDetail(entity));
+    }
+
+    @Transactional
+    public GetLivingDetailResponse create(CreateLivingRequest request) {
+        LivingEntity entity;
+        if (request instanceof CreateDogRequest dogRequest) {
+            entity = livingMapper.toEntity(dogRequest);
+        } else if (request instanceof CreatePlantRequest plantRequest) {
+            entity = livingMapper.toEntity(plantRequest);
+        } else {
+            throw new IllegalStateException("Unsupported request " + request.getClass());
+        }
+        var saved = livingRepository.save(entity);
+        return new GetLivingDetailResponse(livingMapper.toDetail(saved));
     }
 
     @Transactional

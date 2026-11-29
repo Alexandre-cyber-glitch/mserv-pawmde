@@ -1,6 +1,7 @@
 package com.pawmade.living.controller;
 
 
+import com.pawmade.living.dto.request.CreateLivingRequest;
 import com.pawmade.living.dto.request.UpdateLivingRequest;
 import com.pawmade.living.dto.response.GetLivingDetailResponse;
 import com.pawmade.living.dto.response.GetLivingListResponse;
@@ -9,6 +10,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api/living")
@@ -25,6 +27,16 @@ public class LivingController {
     @GetMapping("/{id}")
     public ResponseEntity<GetLivingDetailResponse> findById(@PathVariable Long id) {
         return ResponseEntity.ok(livingService.findById(id));
+    }
+
+    @PostMapping
+    public ResponseEntity<GetLivingDetailResponse> create(@Valid @RequestBody CreateLivingRequest request) {
+        var created = livingService.create(request);
+        var location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(created.living().id())
+                .toUri();
+        return ResponseEntity.created(location).body(created);
     }
 
     @PutMapping("/{id}")
