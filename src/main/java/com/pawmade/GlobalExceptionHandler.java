@@ -5,6 +5,8 @@ import com.pawmade.living.exception.LivingTypeMismatchException;
 import com.pawmade.photo.exception.InvalidPhotoException;
 import com.pawmade.photo.exception.PhotoNotFoundException;
 import com.pawmade.photo.exception.StorageException;
+import com.pawmade.weight.exception.NotAnAnimalException;
+import com.pawmade.weight.exception.WeightEntryNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -63,6 +65,16 @@ public class GlobalExceptionHandler {
                 .sorted()
                 .collect(Collectors.joining(", "));
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
+    }
+
+    @ExceptionHandler(WeightEntryNotFoundException.class)
+    public ProblemDetail handleWeightEntryNotFound(WeightEntryNotFoundException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(NotAnAnimalException.class)
+    public ProblemDetail handleNotAnAnimal(NotAnAnimalException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

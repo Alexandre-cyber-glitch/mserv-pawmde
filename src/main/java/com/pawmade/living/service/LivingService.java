@@ -19,6 +19,7 @@ import com.pawmade.photo.entity.PhotoEntity;
 import com.pawmade.photo.exception.InvalidPhotoException;
 import com.pawmade.photo.exception.PhotoNotFoundException;
 import com.pawmade.photo.repository.PhotoRepository;
+import com.pawmade.weight.service.WeightService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -33,6 +34,7 @@ public class LivingService {
     private final LivingRepository livingRepository;
     private final LivingMapper livingMapper;
     private final PhotoRepository photoRepository;
+    private final WeightService weightService;
 
     public GetLivingListResponse findAll() {
         var livings = livingRepository.findAll(Sort.by("createdAt"));
@@ -62,7 +64,10 @@ public class LivingService {
     public GetLivingDetailResponse update(Long id, UpdateLivingRequest request) {
         var entity = livingRepository.findById(id).orElseThrow(() -> new LivingNotFoundException(id));
         if (request instanceof UpdateDogRequest dogRequest && entity instanceof DogEntity dog) {
+            var previousWeight = dog.getWeight();
             livingMapper.update(dogRequest, dog);
+            // Poids changé depuis la fiche -> aussi une pesée dans l'historique.
+            weightService.recordProfileChange(dog, previousWeight);
         } else if (request instanceof UpdatePlantRequest plantRequest && entity instanceof PlantEntity plant) {
             livingMapper.update(plantRequest, plant);
         } else {
