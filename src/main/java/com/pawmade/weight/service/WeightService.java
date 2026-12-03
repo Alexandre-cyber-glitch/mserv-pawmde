@@ -1,13 +1,11 @@
 package com.pawmade.weight.service;
 
 import com.pawmade.living.entity.AnimalEntity;
-import com.pawmade.living.exception.LivingNotFoundException;
-import com.pawmade.living.repository.LivingRepository;
+import com.pawmade.living.service.AnimalFinder;
 import com.pawmade.weight.dto.CreateWeightEntryRequest;
 import com.pawmade.weight.dto.GetWeightHistoryResponse;
 import com.pawmade.weight.dto.WeightEntryResponse;
 import com.pawmade.weight.entity.WeightEntryEntity;
-import com.pawmade.weight.exception.NotAnAnimalException;
 import com.pawmade.weight.exception.WeightEntryNotFoundException;
 import com.pawmade.weight.repository.WeightEntryRepository;
 import lombok.RequiredArgsConstructor;
@@ -21,12 +19,12 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class WeightService {
 
-    private final LivingRepository livingRepository;
+    private final AnimalFinder animalFinder;
     private final WeightEntryRepository weightEntryRepository;
 
     @Transactional(readOnly = true)
     public GetWeightHistoryResponse findAll(Long livingId) {
-        var animal = findAnimal(livingId);
+        var animal = animalFinder.findAnimal(livingId);
         var entries = weightEntryRepository.findByAnimalIdOrderByMeasuredOnAscIdAsc(animal.getId())
                 .stream()
                 .map(WeightEntryResponse::from)
@@ -36,7 +34,7 @@ public class WeightService {
 
     @Transactional
     public WeightEntryResponse add(Long livingId, CreateWeightEntryRequest request) {
-        var animal = findAnimal(livingId);
+        var animal = animalFinder.findAnimal(livingId);
         var note = request.note() == null || request.note().isBlank() ? null : request.note().trim();
         var saved = weightEntryRepository.save(
                 new WeightEntryEntity(animal, request.weight(), request.measuredOn(), note));
@@ -46,7 +44,7 @@ public class WeightService {
 
     @Transactional
     public void delete(Long livingId, Long entryId) {
-        var animal = findAnimal(livingId);
+        var animal = animalFinder.findAnimal(livingId);
         // On vérifie que la pesée appartient bien à CET animal
         // (sinon on pourrait supprimer celle d'un autre en changeant l'URL).
         var entry = weightEntryRepository.findById(entryId)
@@ -74,12 +72,5 @@ public class WeightService {
     private void syncCurrentWeight(AnimalEntity animal) {
         weightEntryRepository.findFirstByAnimalIdOrderByMeasuredOnDescIdDesc(animal.getId())
                 .ifPresent(latest -> animal.setWeight(latest.getWeight()));
-    }
-
-    private AnimalEntity findAnimal(Long livingId) {
-        var living = livingRepository.findById(livingId)
-                .orElseThrow(() -> new LivingNotFoundException(livingId));
-        if (living instanceof AnimalEntity animal) return animal;
-        throw new NotAnAnimalException(livingId, living.getType());
     }
 }
