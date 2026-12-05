@@ -73,4 +73,10 @@ public class WeightService {
         weightEntryRepository.findFirstByAnimalIdOrderByMeasuredOnDescIdDesc(animal.getId())
                 .ifPresent(latest -> animal.setWeight(latest.getWeight()));
     }
+
+    /** Supprime toutes les pesées d'un animal (appelé quand l'animal est supprimé). */
+    @Transactional
+    public void deleteAllFor(Long animalId) {
+        weightEntryRepository.deleteAllByAnimalId(animalId);
+    }
 }

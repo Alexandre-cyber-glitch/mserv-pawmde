@@ -19,6 +19,9 @@ import com.pawmade.photo.entity.PhotoEntity;
 import com.pawmade.photo.exception.InvalidPhotoException;
 import com.pawmade.photo.exception.PhotoNotFoundException;
 import com.pawmade.photo.repository.PhotoRepository;
+import com.pawmade.health.service.HealthService;
+import com.pawmade.living.entity.AnimalEntity;
+import com.pawmade.photo.service.PhotoService;
 import com.pawmade.weight.service.WeightService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -35,6 +38,8 @@ public class LivingService {
     private final LivingMapper livingMapper;
     private final PhotoRepository photoRepository;
     private final WeightService weightService;
+    private final HealthService healthService;
+    private final PhotoService photoService;
 
     public GetLivingListResponse findAll() {
         var livings = livingRepository.findAll(Sort.by("createdAt"));
@@ -74,6 +79,32 @@ public class LivingService {
             throw new LivingTypeMismatchException(id, entity.getType());
         }
         return new GetLivingDetailResponse(livingMapper.toDetail(entity));
+    }
+
+    /**
+     * Supprime un living et tout ce qui lui appartient : photos (fichiers
+     * compris), et pour un animal ses pesées et ses soins. Tout se fait dans
+     * une seule transaction : si une étape échoue, rien n'est supprimé.
+     */
+    @Transactional
+    public void delete(Long id) {
+        var living = livingRepository.findById(id).orElseThrow(() -> new LivingNotFoundException(id));
+
+        // 1. Détacher avatar et cover (sinon les photos ne peuvent pas partir :
+        //    le living les référence).
+        living.setAvatarPhoto(null);
+        living.setCoverPhoto(null);
+        livingRepository.flush();
+
+        // 2. Les données qui pointent vers ce living / cet animal.
+        photoService.deleteAllFor(id);
+        if (living instanceof AnimalEntity) {
+            weightService.deleteAllFor(id);
+            healthService.deleteAllFor(id);
+        }
+
+        // 3. Le living lui-même (lignes living + animal + dog, ou living + plant).
+        livingRepository.delete(living);
     }
 
     @Transactional

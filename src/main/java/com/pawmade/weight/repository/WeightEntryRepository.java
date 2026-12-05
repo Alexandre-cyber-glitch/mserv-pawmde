@@ -2,6 +2,9 @@ package com.pawmade.weight.repository;
 
 import com.pawmade.weight.entity.WeightEntryEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,4 +22,9 @@ public interface WeightEntryRepository extends JpaRepository<WeightEntryEntity, 
 
     /** Pesée la plus récente (= poids actuel). */
     Optional<WeightEntryEntity> findFirstByAnimalIdOrderByMeasuredOnDescIdDesc(Long animalId);
+
+    /** Pesées d'un animal supprimé, en une seule requête SQL. */
+    @Modifying
+    @Query("delete from WeightEntryEntity e where e.animal.id = :animalId")
+    int deleteAllByAnimalId(@Param("animalId") Long animalId);
 }

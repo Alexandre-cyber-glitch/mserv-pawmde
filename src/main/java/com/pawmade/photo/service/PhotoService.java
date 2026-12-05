@@ -27,6 +27,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -160,15 +161,37 @@ public class PhotoService {
 
         photoRepository.delete(photo);
         photoRepository.flush();
+        deleteFilesAfterCommit(List.of(photo.getStorageKey()));
+    }
 
-        var key = photo.getStorageKey();
+    /**
+     * Supprime toutes les photos d'un animal (appelé quand l'animal est
+     * supprimé). L'avatar et la cover doivent déjà être détachés.
+     */
+    @Transactional
+    public void deleteAllFor(Long livingId) {
+        var photos = photoRepository.findByLivingIdOrderByTakenAtDescCreatedAtDesc(livingId);
+        if (photos.isEmpty()) return;
+        photoRepository.deleteAll(photos);
+        photoRepository.flush();
+        deleteFilesAfterCommit(photos.stream().map(PhotoEntity::getStorageKey).toList());
+    }
+
+    /**
+     * Efface les fichiers du disque seulement une fois la suppression validée
+     * en base : si la transaction échoue, les photos restent entières.
+     * Un fichier qui ne s'efface pas est juste signalé dans les logs.
+     */
+    private void deleteFilesAfterCommit(List<String> keys) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                try {
-                    storageService.delete(key);
-                } catch (RuntimeException e) {
-                    log.warn("Photo {} supprimée en base mais fichier {} non effacé", photoId, key, e);
+                for (var key : keys) {
+                    try {
+                        storageService.delete(key);
+                    } catch (RuntimeException e) {
+                        log.warn("Photo supprimée en base mais fichier {} non effacé", key, e);
+                    }
                 }
             }
         });

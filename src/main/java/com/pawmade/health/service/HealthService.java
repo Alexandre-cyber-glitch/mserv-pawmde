@@ -104,4 +104,10 @@ public class HealthService {
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
     }
+
+    /** Supprime tous les soins d'un animal (appelé quand l'animal est supprimé). */
+    @Transactional
+    public void deleteAllFor(Long animalId) {
+        healthEventRepository.deleteAllByAnimalId(animalId);
+    }
 }

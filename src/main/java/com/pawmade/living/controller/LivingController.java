@@ -39,6 +39,13 @@ public class LivingController {
         return ResponseEntity.created(location).body(created);
     }
 
+    /** Supprime le living et toutes ses données (photos, pesées, soins). 204. */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        livingService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<GetLivingDetailResponse> update(@PathVariable Long id, @Valid @RequestBody UpdateLivingRequest request) {
         return ResponseEntity.ok(livingService.update(id, request));
