@@ -7,7 +7,9 @@ import com.pawmade.photo.exception.PhotoNotFoundException;
 import com.pawmade.photo.exception.StorageException;
 import com.pawmade.health.exception.HealthEventNotFoundException;
 import com.pawmade.health.exception.InvalidHealthEventException;
+import com.pawmade.living.exception.NotAPlantException;
 import com.pawmade.living.exception.NotAnAnimalException;
+import com.pawmade.watering.exception.WateringNotFoundException;
 import com.pawmade.weight.exception.WeightEntryNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -87,6 +89,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidHealthEventException.class)
     public ProblemDetail handleInvalidHealthEvent(InvalidHealthEventException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(NotAPlantException.class)
+    public ProblemDetail handleNotAPlant(NotAPlantException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(WateringNotFoundException.class)
+    public ProblemDetail handleWateringNotFound(WateringNotFoundException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

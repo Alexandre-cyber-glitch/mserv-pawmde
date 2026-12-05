@@ -22,6 +22,7 @@ import com.pawmade.photo.repository.PhotoRepository;
 import com.pawmade.health.service.HealthService;
 import com.pawmade.living.entity.AnimalEntity;
 import com.pawmade.photo.service.PhotoService;
+import com.pawmade.watering.service.WateringService;
 import com.pawmade.weight.service.WeightService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -40,6 +41,7 @@ public class LivingService {
     private final WeightService weightService;
     private final HealthService healthService;
     private final PhotoService photoService;
+    private final WateringService wateringService;
 
     public GetLivingListResponse findAll() {
         var livings = livingRepository.findAll(Sort.by("createdAt"));
@@ -83,7 +85,7 @@ public class LivingService {
 
     /**
      * Supprime un living et tout ce qui lui appartient : photos (fichiers
-     * compris), et pour un animal ses pesées et ses soins. Tout se fait dans
+     * compris), ses pesées et soins (animal) ou ses arrosages (plante). Tout se fait dans
      * une seule transaction : si une étape échoue, rien n'est supprimé.
      */
     @Transactional
@@ -101,6 +103,8 @@ public class LivingService {
         if (living instanceof AnimalEntity) {
             weightService.deleteAllFor(id);
             healthService.deleteAllFor(id);
+        } else if (living instanceof PlantEntity) {
+            wateringService.deleteAllFor(id);
         }
 
         // 3. Le living lui-même (lignes living + animal + dog, ou living + plant).

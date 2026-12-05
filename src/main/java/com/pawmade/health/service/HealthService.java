@@ -63,7 +63,7 @@ public class HealthService {
      *
      * @param history soins du plus récent au plus ancien
      */
-    static List<UpcomingCareResponse> upcoming(List<HealthEventEntity> history) {
+    public static List<UpcomingCareResponse> upcoming(List<HealthEventEntity> history) {
         var seen = new HashSet<String>();
         var result = new ArrayList<UpcomingCareResponse>();
         for (var event : history) {
