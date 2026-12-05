@@ -42,6 +42,10 @@ SET avatar_photo_id = '00000000-0000-0000-0000-000000000001',
     cover_photo_id  = '00000000-0000-0000-0000-000000000002'
 WHERE id = 1 AND avatar_photo_id IS NULL;
 
+-- Galerie : chaque photo doit avoir une date de prise de vue (tri par date).
+-- Les anciennes photos sans date prennent leur date d'ajout.
+UPDATE photo SET taken_at = created_at WHERE taken_at IS NULL;
+
 -- Recale le compteur d'id sur le plus grand id existant
 -- (au lieu de "RESTART WITH 6", qui casserait dès qu'il y a plus de 5 lignes).
 SELECT setval(pg_get_serial_sequence('living', 'id'), (SELECT MAX(id) FROM living));

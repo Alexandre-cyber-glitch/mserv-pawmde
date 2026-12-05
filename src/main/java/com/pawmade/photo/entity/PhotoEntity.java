@@ -34,6 +34,7 @@ public class PhotoEntity {
     private Long sizeBytes;
     private Integer width;
     private Integer height;
+    /** Date de prise de vue (EXIF lu par l'appli), sinon date d'ajout. Sert au tri de la galerie. */
     private LocalDateTime takenAt;
 
     @Column(nullable = false, updatable = false)
@@ -42,5 +43,7 @@ public class PhotoEntity {
     @PrePersist
     void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
+        // Pas de date EXIF fournie : on classe la photo à sa date d'ajout.
+        if (takenAt == null) takenAt = createdAt;
     }
 }
