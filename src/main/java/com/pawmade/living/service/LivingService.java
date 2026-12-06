@@ -19,6 +19,7 @@ import com.pawmade.photo.entity.PhotoEntity;
 import com.pawmade.photo.exception.InvalidPhotoException;
 import com.pawmade.photo.exception.PhotoNotFoundException;
 import com.pawmade.photo.repository.PhotoRepository;
+import com.pawmade.expense.service.ExpenseService;
 import com.pawmade.health.service.HealthService;
 import com.pawmade.living.entity.AnimalEntity;
 import com.pawmade.photo.service.PhotoService;
@@ -42,6 +43,7 @@ public class LivingService {
     private final HealthService healthService;
     private final PhotoService photoService;
     private final WateringService wateringService;
+    private final ExpenseService expenseService;
 
     public GetLivingListResponse findAll() {
         var livings = livingRepository.findAll(Sort.by("createdAt"));
@@ -85,7 +87,8 @@ public class LivingService {
 
     /**
      * Supprime un living et tout ce qui lui appartient : photos (fichiers
-     * compris), ses pesées et soins (animal) ou ses arrosages (plante). Tout se fait dans
+     * compris), ses dépenses, ses pesées et soins (animal) ou ses arrosages
+     * (plante). Tout se fait dans
      * une seule transaction : si une étape échoue, rien n'est supprimé.
      */
     @Transactional
@@ -106,6 +109,7 @@ public class LivingService {
         } else if (living instanceof PlantEntity) {
             wateringService.deleteAllFor(id);
         }
+        expenseService.deleteAllFor(id);
 
         // 3. Le living lui-même (lignes living + animal + dog, ou living + plant).
         livingRepository.delete(living);

@@ -5,6 +5,7 @@ import com.pawmade.living.exception.LivingTypeMismatchException;
 import com.pawmade.photo.exception.InvalidPhotoException;
 import com.pawmade.photo.exception.PhotoNotFoundException;
 import com.pawmade.photo.exception.StorageException;
+import com.pawmade.expense.exception.ExpenseNotFoundException;
 import com.pawmade.health.exception.HealthEventNotFoundException;
 import com.pawmade.health.exception.InvalidHealthEventException;
 import com.pawmade.living.exception.NotAPlantException;
@@ -98,6 +99,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(WateringNotFoundException.class)
     public ProblemDetail handleWateringNotFound(WateringNotFoundException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(ExpenseNotFoundException.class)
+    public ProblemDetail handleExpenseNotFound(ExpenseNotFoundException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
