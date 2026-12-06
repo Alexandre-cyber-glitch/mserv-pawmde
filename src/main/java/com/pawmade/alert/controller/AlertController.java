@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * GET /api/alerts?days=30 : toutes les alertes (en retard + les [days]
+ * GET /api/alerts?days=365 : toutes les alertes (en retard + les [days]
  * prochains jours, entre 1 et 365), triées, avec les compteurs de la cloche.
  */
 @RestController
@@ -21,7 +21,7 @@ public class AlertController {
     private final AlertService alertService;
 
     @GetMapping
-    public ResponseEntity<GetAlertsResponse> findAll(@RequestParam(defaultValue = "30") int days) {
+    public ResponseEntity<GetAlertsResponse> findAll(@RequestParam(defaultValue = "365") int days) {
         return ResponseEntity.ok(alertService.findAll(days));
     }
 }
