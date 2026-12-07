@@ -6,6 +6,8 @@ import com.pawmade.photo.exception.InvalidPhotoException;
 import com.pawmade.photo.exception.PhotoNotFoundException;
 import com.pawmade.photo.exception.StorageException;
 import com.pawmade.expense.exception.ExpenseNotFoundException;
+import com.pawmade.favorite.exception.FavoriteEntryNotFoundException;
+import com.pawmade.favorite.exception.InvalidFavoriteException;
 import com.pawmade.health.exception.HealthEventNotFoundException;
 import com.pawmade.health.exception.InvalidHealthEventException;
 import com.pawmade.living.exception.NotAPlantException;
@@ -105,6 +107,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ExpenseNotFoundException.class)
     public ProblemDetail handleExpenseNotFound(ExpenseNotFoundException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(FavoriteEntryNotFoundException.class)
+    public ProblemDetail handleFavoriteNotFound(FavoriteEntryNotFoundException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidFavoriteException.class)
+    public ProblemDetail handleInvalidFavorite(InvalidFavoriteException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
