@@ -20,6 +20,7 @@ import com.pawmade.photo.exception.InvalidPhotoException;
 import com.pawmade.photo.exception.PhotoNotFoundException;
 import com.pawmade.photo.repository.PhotoRepository;
 import com.pawmade.expense.service.ExpenseService;
+import com.pawmade.favorite.service.FavoriteService;
 import com.pawmade.health.service.HealthService;
 import com.pawmade.living.entity.AnimalEntity;
 import com.pawmade.photo.service.PhotoService;
@@ -44,6 +45,7 @@ public class LivingService {
     private final PhotoService photoService;
     private final WateringService wateringService;
     private final ExpenseService expenseService;
+    private final FavoriteService favoriteService;
 
     public GetLivingListResponse findAll() {
         var livings = livingRepository.findAll(Sort.by("createdAt"));
@@ -102,6 +104,8 @@ public class LivingService {
         livingRepository.flush();
 
         // 2. Les données qui pointent vers ce living / cet animal.
+        //    Le journal d'abord : ses entrées sont reliées aux photos.
+        favoriteService.deleteAllFor(id);
         photoService.deleteAllFor(id);
         if (living instanceof AnimalEntity) {
             weightService.deleteAllFor(id);

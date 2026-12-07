@@ -2,6 +2,7 @@ package com.pawmade.photo.service;
 
 import com.pawmade.living.exception.LivingNotFoundException;
 import com.pawmade.living.repository.LivingRepository;
+import com.pawmade.favorite.repository.FavoriteEntryRepository;
 import com.pawmade.photo.builder.PhotoUrlBuilder;
 import com.pawmade.photo.dto.GalleryPhotoResponse;
 import com.pawmade.photo.dto.GetGalleryResponse;
@@ -53,6 +54,7 @@ public class PhotoService {
     private final StorageService storageService;
     private final LivingRepository livingRepository;
     private final PhotoUrlBuilder photoUrlBuilder;
+    private final FavoriteEntryRepository favoriteEntryRepository;
 
     @Transactional(readOnly = true)
     public PhotoContent loadContent(UUID id) {
@@ -158,6 +160,8 @@ public class PhotoService {
         var living = photo.getLiving();
         if (isSame(living.getAvatarPhoto(), photo)) living.setAvatarPhoto(null);
         if (isSame(living.getCoverPhoto(), photo)) living.setCoverPhoto(null);
+        // Les entrées du journal qui la montraient la perdent (elles restent).
+        favoriteEntryRepository.unlinkPhoto(photoId);
 
         photoRepository.delete(photo);
         photoRepository.flush();
