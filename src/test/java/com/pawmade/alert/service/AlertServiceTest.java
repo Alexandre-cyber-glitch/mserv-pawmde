@@ -10,11 +10,18 @@ import com.pawmade.living.entity.AnimalEntity;
 import com.pawmade.living.entity.DogEntity;
 import com.pawmade.living.entity.PlantEntity;
 import com.pawmade.photo.builder.PhotoUrlBuilder;
+import com.pawmade.favorite.constant.FavoriteCategory;
+import com.pawmade.favorite.constant.FavoriteSentiment;
+import com.pawmade.memory.dto.GetMemoriesResponse.MemoryEntry;
+import com.pawmade.memory.dto.GetMemoriesResponse.MemoryLiving;
+import com.pawmade.memory.dto.GetMemoriesResponse.MemoryPhoto;
+import com.pawmade.memory.dto.GetMemoriesResponse.MemoryYear;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,7 +30,7 @@ class AlertServiceTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 5);
 
-    private final AlertService service = new AlertService(null, null, null, new PhotoUrlBuilder());
+    private final AlertService service = new AlertService(null, null, null, new PhotoUrlBuilder(), null);
 
     private static DogEntity dog(long id, String name, LocalDate birthDate) {
         var dog = new DogEntity();
@@ -63,6 +70,7 @@ class AlertServiceTest {
                 List.of(rex, albert),
                 (AnimalEntity a) -> health.getOrDefault(a.getId(), List.of()),
                 p -> TODAY.minusDays(7), // arrosée il y a 7 j, tous les 7 j -> aujourd'hui
+                List.of(),
                 TODAY, 30);
 
         assertThat(result.alerts()).extracting(AlertResponse::key).containsExactly(
@@ -86,13 +94,14 @@ class AlertServiceTest {
                 List.of(rex),
                 a -> List.of(care(10, HealthCareType.VACCINE, null, TODAY, TODAY.plusDays(100))),
                 p -> null,
+                List.of(),
                 TODAY, 30);
         assertThat(result.alerts()).isEmpty();
     }
 
     @Test
     void plante_jamais_arrosee_a_arroser_aujourd_hui() {
-        var result = service.build(List.of(plant(2, "Albert", 5)), a -> List.of(), p -> null, TODAY, 30);
+        var result = service.build(List.of(plant(2, "Albert", 5)), a -> List.of(), p -> null, List.of(), TODAY, 30);
 
         var alert = result.alerts().get(0);
         assertThat(alert.type()).isEqualTo(AlertType.WATERING);
@@ -102,7 +111,39 @@ class AlertServiceTest {
 
     @Test
     void plante_sans_frequence_pas_d_alerte() {
-        var result = service.build(List.of(plant(2, "Albert", null)), a -> List.of(), p -> null, TODAY, 30);
+        var result = service.build(List.of(plant(2, "Albert", null)), a -> List.of(), p -> null, List.of(), TODAY, 30);
         assertThat(result.alerts()).isEmpty();
+    }
+
+    @Test
+    void souvenirs_une_alerte_par_living_et_par_annee_hors_compteurs_urgents() {
+        var memories = List.of(
+                new MemoryYear(2025, 1, List.of(
+                        new MemoryLiving(1L, "Rex", "/api/photos/a/content",
+                                List.of(new MemoryPhoto(UUID.randomUUID(), "/api/photos/a/content", null),
+                                        new MemoryPhoto(UUID.randomUUID(), "/api/photos/b/content", null)),
+                                List.of()))),
+                new MemoryYear(2023, 3, List.of(
+                        new MemoryLiving(1L, "Rex", null, List.of(),
+                                List.of(new MemoryEntry(5L, FavoriteCategory.TOY, FavoriteSentiment.LOVES,
+                                        "Duck", null, LocalDate.of(2023, 12, 5), List.of()))))));
+
+        var result = service.build(List.of(), a -> List.of(), p -> null, memories, TODAY, 30);
+
+        assertThat(result.alerts()).extracting(AlertResponse::key)
+                .containsExactly("MEMORY:1:2025", "MEMORY:1:2023");
+        var last = result.alerts().get(0);
+        assertThat(last.type()).isEqualTo(AlertType.MEMORY);
+        assertThat(last.action()).isEqualTo(AlertAction.OPEN_MEMORIES);
+        assertThat(last.dueOn()).isEqualTo(TODAY);
+        assertThat(last.title()).isEqualTo("1 year ago today");
+        assertThat(last.detail()).isEqualTo("2 photos");
+        assertThat(last.avatarUrl()).isEqualTo("/api/photos/a/content");
+        assertThat(result.alerts().get(1).title()).isEqualTo("3 years ago today");
+        assertThat(result.alerts().get(1).detail()).isEqualTo("1 journal entry");
+
+        // Un souvenir n'est pas urgent : la cloche ne passe pas au rouge.
+        assertThat(result.today()).isZero();
+        assertThat(result.memories()).isEqualTo(2);
     }
 }

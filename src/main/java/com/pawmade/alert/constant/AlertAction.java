@@ -6,6 +6,8 @@ public enum AlertAction {
     RENEW_CARE,
     /** Enregistrer un arrosage aujourd'hui. */
     WATER,
+    /** Ouvrir les souvenirs du jour. */
+    OPEN_MEMORIES,
     /** Information seulement (anniversaire). */
     NONE
 }

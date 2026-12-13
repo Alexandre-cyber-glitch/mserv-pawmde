@@ -12,6 +12,9 @@ import com.pawmade.living.entity.AnimalEntity;
 import com.pawmade.living.entity.LivingEntity;
 import com.pawmade.living.entity.PlantEntity;
 import com.pawmade.living.repository.LivingRepository;
+import com.pawmade.memory.dto.GetMemoriesResponse.MemoryYear;
+import com.pawmade.memory.service.MemoryRules;
+import com.pawmade.memory.service.MemoryService;
 import com.pawmade.photo.builder.PhotoUrlBuilder;
 import com.pawmade.watering.service.WateringService;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +29,7 @@ import java.util.function.Function;
 
 /**
  * Calcule les alertes de tous les livings, à la volée : rien n'est stocké.
- * Les données (rappels de santé, arrosages, naissances) sont la seule
+ * Les données (rappels de santé, arrosages, naissances, souvenirs) sont la seule
  * source de vérité : refaire un soin ou arroser fait disparaître l'alerte.
  */
 @Service
@@ -40,15 +43,18 @@ public class AlertService {
     private final HealthEventRepository healthEventRepository;
     private final WateringService wateringService;
     private final PhotoUrlBuilder photoUrlBuilder;
+    private final MemoryService memoryService;
 
     /** @param days horizon : alertes en retard + celles des [days] prochains jours. */
     @Transactional(readOnly = true)
     public GetAlertsResponse findAll(int days) {
+        var today = LocalDate.now();
         return build(
                 livingRepository.findAll(),
                 animal -> healthEventRepository.findByAnimalIdOrderByDoneOnDescIdDesc(animal.getId()),
                 plant -> wateringService.lastWateredOn(plant).orElse(null),
-                LocalDate.now(),
+                memoryService.find(today).years(),
+                today,
                 days);
     }
 
@@ -59,6 +65,7 @@ public class AlertService {
     GetAlertsResponse build(List<? extends LivingEntity> livings,
                             Function<AnimalEntity, List<HealthEventEntity>> healthHistory,
                             Function<PlantEntity, LocalDate> lastWatering,
+                            List<MemoryYear> memories,
                             LocalDate today,
                             int days) {
         var limit = today.plusDays(Math.max(1, Math.min(days, MAX_DAYS)));
@@ -104,6 +111,18 @@ public class AlertService {
             }
         }
 
+        // Souvenirs : une alerte par living et par année passée, aujourd'hui seulement.
+        for (var year : memories) {
+            for (var m : year.livings()) {
+                alerts.add(new AlertResponse(
+                        "MEMORY:" + m.livingId() + ":" + year.year(), AlertType.MEMORY,
+                        AlertStatus.TODAY, today,
+                        m.livingId(), m.livingName(), m.coverUrl(),
+                        MemoryRules.title(year.yearsAgo()), MemoryRules.summary(m.photos().size(), m.entries().size()),
+                        AlertAction.OPEN_MEMORIES, null, null, null));
+            }
+        }
+
         var visible = alerts.stream()
                 .filter(a -> !a.dueOn().isAfter(limit))
                 .sorted(Comparator.comparing(AlertResponse::dueOn)
@@ -115,10 +134,11 @@ public class AlertService {
                 visible,
                 count(visible, AlertStatus.OVERDUE),
                 count(visible, AlertStatus.TODAY),
-                count(visible, AlertStatus.SOON));
+                count(visible, AlertStatus.SOON),
+                (int) visible.stream().filter(a -> a.type() == AlertType.MEMORY).count());
     }
 
     private static int count(List<AlertResponse> alerts, AlertStatus status) {
-        return (int) alerts.stream().filter(a -> a.status() == status).count();
+        return (int) alerts.stream().filter(a -> a.type() != AlertType.MEMORY && a.status() == status).count();
     }
 }

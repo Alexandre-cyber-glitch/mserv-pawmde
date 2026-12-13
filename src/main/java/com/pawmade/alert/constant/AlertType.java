@@ -4,5 +4,7 @@ package com.pawmade.alert.constant;
 public enum AlertType {
     HEALTH,
     WATERING,
-    BIRTHDAY
+    BIRTHDAY,
+    /** "Il y a un an aujourd'hui" : souvenirs du même jour les années passées. */
+    MEMORY
 }

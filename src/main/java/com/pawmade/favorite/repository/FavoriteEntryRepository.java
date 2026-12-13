@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,6 +17,17 @@ public interface FavoriteEntryRepository extends JpaRepository<FavoriteEntryEnti
     /** Tout le journal d'un living, plus récent d'abord (photos chargées en même temps). */
     @EntityGraph(attributePaths = "photos")
     List<FavoriteEntryEntity> findByLivingIdOrderByNotedOnDescIdDesc(Long livingId);
+
+    /** Souvenirs : entrées notées tel mois, l'un de ces jours, avant telle année. */
+    @EntityGraph(attributePaths = {"photos", "living"})
+    @Query("""
+            select e from FavoriteEntryEntity e
+            where extract(month from e.notedOn) = :month
+              and extract(day from e.notedOn) in :days
+              and extract(year from e.notedOn) < :beforeYear
+            """)
+    List<FavoriteEntryEntity> findOnDay(@Param("month") int month, @Param("days") Collection<Integer> days,
+                                        @Param("beforeYear") int beforeYear);
 
     Optional<FavoriteEntryEntity> findByIdAndLivingId(Long id, Long livingId);
 
